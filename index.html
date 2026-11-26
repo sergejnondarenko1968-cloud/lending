@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PetHelper — Уютный планировщик и питомец на рабочий стол</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cozy: {
+                            bg: '#FAF7F2',
+                            card: '#FFFFFF',
+                            soft: '#FDFBF7',
+                            sidebar: '#F5F0E8',
+                            border: '#E6DDD0',
+                            rose: '#BA6885',
+                            roseHover: '#A45571',
+                            roseLight: '#F6E8ED',
+                            espresso: '#2D2622',
+                            taupe: '#7D726A',
+                            sage: '#6B9E78',
+                            sageLight: '#EBF4EE',
+                            ginger: '#D97438',
+                            amberLight: '#FDF4E3',
+                            windowBar: '#1E1D22'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'cozy': '0 10px 30px -8px rgba(45, 38, 34, 0.06), 0 4px 12px -4px rgba(45, 38, 34, 0.03)',
+                        'cozy-lg': '0 20px 50px -12px rgba(45, 38, 34, 0.12), 0 8px 20px -6px rgba(186, 104, 133, 0.08)',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FAF7F2;
+            color: #2D2622;
+            /* Bullet journal dotted grid background matching launcher */
+            background-image: radial-gradient(#DDD3C5 1.15px, transparent 1.15px);
+            background-size: 20px 20px;
+            overflow-x: hidden;
+        }
+        .planner-grid {
+            background-color: #FAF7F2;
+            background-image: radial-gradient(#E2D8CA 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+        .pixelated {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        @keyframes gentleFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-float-gentle {
+            animation: gentleFloat 3.5s ease-in-out infinite;
+        }
+        /* Custom warm scrollbar */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FAF7F2;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D9CFC1;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #BA6885;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-cozy-rose selection:text-white">
+
+    <!-- Toast Notification Container (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+    <!-- Sticky Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-cozy-bg/90 backdrop-blur-md border-b border-cozy-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3.5 flex items-center justify-between">
+            <!-- Brand Logo matching screenshot's cozy icon + title style -->
+            <a href="#" class="flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-xl bg-cozy-roseLight border border-cozy-rose/20 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+                    <canvas id="nav-logo-canvas" width="24" height="32" class="w-6 h-8 pixelated"></canvas>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-lg font-extrabold tracking-tight text-cozy-espresso leading-none">PetHelper</span>
+                    <span class="text-[10px] tracking-wider text-cozy-taupe font-medium uppercase mt-1">уютный планировщик</span>
+                </div>
+            </a>
+
+            <!-- Desktop Navigation -->
+            <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-cozy-taupe">
+                <a href="#launcher-demo" class="hover:text-cozy-rose transition-colors">Лаунчер</a>
+                <a href="#features" class="hover:text-cozy-rose transition-colors">Возможности</a>
+                <a href="#wardrobe" class="hover:text-cozy-rose transition-colors">Гардероб питомца</a>
+                <a href="#assistant" class="hover:text-cozy-rose transition-colors">AI-Ассистент</a>
+                <a href="#contacts" class="hover:text-cozy-rose transition-colors">Контакты</a>
+            </nav>
+
+            <!-- Desktop CTA -->
+            <div class="hidden md:flex items-center gap-3">
+                <a href="#download" class="px-5 py-2.5 rounded-xl bg-cozy-rose hover:bg-cozy-roseHover text-white font-semibold text-sm shadow-sm transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-download text-xs"></i>
+                    <span>Скачать бета-версию</span>
+                </a>
+            </div>
+
+            <!-- Mobile Hamburger Button -->
+            <button id="mobile-menu-btn" aria-label="Открыть меню" class="md:hidden p-2.5 rounded-xl bg-white border border-cozy-border text-cozy-espresso hover:text-cozy-rose transition-colors">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Mobile Dropdown Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-cozy-soft border-t border-cozy-border px-5 py-5 flex flex-col gap-3 shadow-lg">
+            <a href="#launcher-demo" class="mobile-link py-2 text-sm font-medium text-cozy-espresso hover:text-cozy-rose border-b border-cozy-border/60">Лаунчер</a>
+            <a href="#features" class="mobile-link py-2 text-sm font-medium text-cozy-espresso hover:text-cozy-rose border-b border-cozy-border/60">Возможности</a>
+            <a href="#wardrobe" class="mobile-link py-2 text-sm font-medium text-cozy-espresso hover:text-cozy-rose border-b border-cozy-border/60">Гардероб питомца</a>
+            <a href="#assistant" class="mobile-link py-2 text-sm font-medium text-cozy-espresso hover:text-cozy-rose border-b border-cozy-border/60">AI-Ассистент</a>
+            <a href="#contacts" class="mobile-link py-2 text-sm font-medium text-cozy-espresso hover:text-cozy-rose">Контакты</a>
+            <a href="#download" class="mobile-link mt-2 py-3 rounded-xl bg-cozy-rose text-white text-sm font-semibold text-center shadow-sm">
+                <i class="fa-solid fa-download mr-1.5"></i> Скачать бета-версию
+            </a>
+        </div>
+    </header>
+
+    <!-- Hero Section + Interactive Launcher Showcase -->
+    <section id="launcher-demo" class="pt-10 pb-20 sm:pt-14 sm:pb-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            
+            <!-- Hero Top Copy -->
+            <div class="text-center max-w-3xl mx-auto mb-12">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cozy-roseLight border border-cozy-rose/25 text-cozy-rose text-xs font-semibold mb-5">
+                    <span class="w-2 h-2 rounded-full bg-cozy-rose animate-pulse"></span>
+                    <span>Планировщик, заметки, AI-чат и живой пиксельный котик</span>
+                </div>
+
+                <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-cozy-espresso leading-[1.15] mb-5">
+                    Уютный планировщик и <span class="text-cozy-rose underline decoration-cozy-rose/30 decoration-4 underline-offset-4">пиксельный питомец</span> на ваш рабочий стол
+                </h1>
+
+                <p class="text-base sm:text-lg text-cozy-taupe leading-relaxed mb-8 max-w-2xl mx-auto">
+                    <strong class="text-cozy-espresso font-semibold">PetHelper</strong> объединяет спокойный трекер задач, быстрые заметки, напоминания и умного AI-ассистента с очаровательным котиком, который живёт прямо поверх ваших окон.
+                </p>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                    <a href="#download" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-cozy-rose hover:bg-cozy-roseHover text-white font-semibold text-sm sm:text-base shadow-cozy transition-all flex items-center justify-center gap-2.5">
+                        <i class="fa-brands fa-windows text-lg"></i>
+                        <span>Скачать для Windows / macOS</span>
+                    </a>
+                    <a href="#wardrobe" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-white hover:bg-cozy-soft text-cozy-espresso border border-cozy-border font-semibold text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2">
+                        <span>🐾 Примерить скины котика</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Interactive Replica of the PetHelper Desktop Launcher -->
+            <div class="relative max-w-5xl mx-auto">
+                
+                <!-- Perched Desktop Pet Widget sitting on top-right edge of the launcher window -->
+                <div class="flex justify-end pr-4 sm:pr-10 -mb-2 relative z-20">
+                    <div class="flex items-end gap-2.5">
+                        <!-- Speech Bubble -->
+                        <div id="launcher-pet-bubble" class="mb-4 bg-white border border-cozy-border text-cozy-espresso text-xs font-medium px-3.5 py-2 rounded-2xl rounded-br-sm shadow-cozy max-w-[220px] sm:max-w-xs transition-all">
+                            Мяу! Попробуй добавить задачу в «Входящие» ниже 🐾
+                        </div>
+                        <!-- Clickable Pixel Cat Perched on Window -->
+                        <div onclick="petTheCat()" title="Кликни, чтобы погладить!" class="cursor-pointer hover:scale-105 transition-transform select-none drop-shadow-md">
+                            <canvas id="launcher-cat-canvas" width="96" height="128" class="pixelated"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Desktop App Window Frame -->
+                <div class="rounded-2xl overflow-hidden border border-cozy-border shadow-cozy-lg bg-cozy-bg">
+                    
+                    <!-- Dark OS Window Titlebar (Matching Screenshot) -->
+                    <div class="bg-cozy-windowBar text-gray-300 px-4 py-2.5 flex items-center justify-between text-xs select-none">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-3.5 h-3.5 rounded bg-cozy-rose/80 inline-flex items-center justify-center text-[9px] text-white font-bold">P</span>
+                            <span class="font-medium text-gray-200">PetHelper — уютный планировщик</span>
+                        </div>
+                        <div class="flex items-center gap-4 text-gray-400">
+                            <span class="hover:text-white cursor-pointer"><i class="fa-solid fa-minus text-[10px]"></i></span>
+                            <span class="hover:text-white cursor-pointer"><i class="fa-regular fa-square text-[10px]"></i></span>
+                            <span class="hover:text-red-400 cursor-pointer"><i class="fa-solid fa-xmark text-xs"></i></span>
+                        </div>
+                    </div>
+
+                    <!-- Launcher Body: Left Sidebar + Main Workspace -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 min-h-[500px]">
+                        
+                        <!-- Left Sidebar (Matching Screenshot) -->
+                        <aside class="md:col-span-3 bg-cozy-soft border-b md:border-b-0 md:border-r border-cozy-border p-3.5 flex flex-col justify-between">
+                            <div>
+                                <!-- Main Navigation Items -->
+                                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-1 gap-1 text-xs font-medium">
+                                    <button onclick="switchLauncherTab('overview')" id="tab-overview" class="launcher-tab flex items-center justify-between px-3 py-2 rounded-xl text-cozy-taupe hover:bg-cozy-sidebar/70 transition-colors">
+                                        <span class="flex items-center gap-2.5"><i class="fa-solid fa-house w-4 text-center"></i> Обзор</span>
+                                    </button>
+                                    <button onclick="switchLauncherTab('inbox')" id="tab-inbox" class="launcher-tab flex items-center justify-between px-3 py-2 rounded-xl bg-cozy-roseLight text-cozy-rose font-semibold border border-cozy-rose/20 transition-colors">
+                                        <span class="flex items-center gap-2.5"><i class="fa-solid fa-inbox w-4 text-center"></i> Входящие</span>
+                                        <span id="inbox-count-badge" class="px-1.5 py-0.5 text-[10px] rounded-md bg-white/80 text-cozy-rose font-bold">2</span>
+                                    </button>
+                                    <button onclick="switchLauncherTab('today')" id="tab-today" class="launcher-tab flex items-center justify-between px-3 py-2 rounded-xl bg-cozy-amberLight/70 text-cozy-espresso border border-amber-200/70 transition-colors">
+                                        <span class="flex items-center gap-2.5"><i class="fa-regular fa-sun w-4 text-center text-amber-600"></i> Сегодня</span>
+                                        <span class="px-1.5 py-0.5 text-[10px] rounded-md bg-white/80 text-cozy-taupe font-semibold">4</span>
+                                    </button>
+                                    <button onclick="switchLauncherTab('upcoming')" id="tab-upcoming" class="launcher-tab flex items-center justify-between px-3 py-2 rounded-xl text-cozy-taupe hover:bg-cozy-sidebar/70 transition-colors">
+                                        <span class="flex items-center gap-2.5"><i class="fa-regular fa-hourglass-half w-4 text-center"></i> Предстоящие</span>
+                                        <span class="px-1.5 py-0.5 text-[10px] rounded-md bg-cozy-sidebar text-cozy-taupe">4</span>
+                                    </button>
+                                    <button onclick="switchLauncherTab('notes')" id="tab-notes" class="launcher-tab flex items-center justify-between px-3 py-2 rounded-xl text-cozy-taupe hover:bg-cozy-sidebar/70 transition-colors">
+                                        <span class="flex items-center gap-2.5"><i class="fa-regular fa-note-sticky w-4 text-center"></i> Заметки</span>
+                                        <span class="px-1.5 py-0.5 text-[10px] rounded-md bg-cozy-sidebar text-cozy-taupe">3</span>
+                                    </button>
+                                    <button onclick="switchLauncherTab('assistant')" id="tab-assistant" class="launcher-tab flex items-center justify-between px-3 py-2 rounded-xl text-cozy-taupe hover:bg-cozy-sidebar/70 transition-colors">
+                                        <span class="flex items-center gap-2.5"><i class="fa-solid fa-cat w-4 text-center text-cozy-rose"></i> Ассистент</span>
+                                        <span class="px-1.5 py-0.5 text-[10px] rounded-md bg-cozy-roseLight text-cozy-rose font-semibold">AI</span>
+                                    </button>
+                                </div>
+
+                                <!-- Projects List (Matching Screenshot) -->
+                                <div class="hidden md:block mt-6 pt-4 border-t border-cozy-border/70">
+                                    <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-cozy-taupe mb-2">Проекты</div>
+                                    <div class="space-y-1 text-xs font-medium text-cozy-espresso">
+                                        <button onclick="switchLauncherTab('inbox')" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-cozy-sidebar/70 text-left">
+                                            <span class="w-2 h-2 rounded-sm bg-cozy-rose"></span>
+                                            <span>Уютный дом</span>
+                                        </button>
+                                        <button onclick="switchLauncherTab('inbox')" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-cozy-sidebar/70 text-left">
+                                            <span class="w-2 h-2 rounded-sm bg-purple-400"></span>
+                                            <span>Учёба</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Bottom Sidebar Controls -->
+                            <div class="hidden md:flex flex-col gap-1 pt-4 border-t border-cozy-border/70 text-xs text-cozy-taupe">
+                                <a href="#wardrobe" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-cozy-sidebar/70 hover:text-cozy-rose transition-colors">
+                                    <i class="fa-solid fa-shirt w-4 text-center"></i>
+                                    <span>Гардероб питомца</span>
+                                </a>
+                            </div>
+                        </aside>
+
+                        <!-- Right Main Workspace Area -->
+                        <div class="md:col-span-9 planner-grid flex flex-col">
+                            
+                            <!-- Top App Bar (Logo, Search Ctrl K, + Новая) -->
+                            <div class="bg-cozy-soft/90 border-b border-cozy-border px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-lg bg-cozy-roseLight border border-cozy-rose/20 flex items-center justify-center text-cozy-rose">
+                                        <i class="fa-solid fa-paw text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-bold text-cozy-espresso leading-tight">PetHelper</div>
+                                        <div class="text-[9px] uppercase tracking-wider text-cozy-taupe">уютный планировщик</div>
+                                    </div>
+                                </div>
+
+                                <!-- Search Input Mock -->
+                                <div class="flex-1 max-w-md hidden sm:flex items-center justify-between bg-white border border-cozy-border rounded-xl px-3 py-1.5 text-xs text-cozy-taupe">
+                                    <span class="flex items-center gap-2"><i class="fa-solid fa-magnifying-glass text-[11px]"></i> Поиск по задачам, проектам и заметкам</span>
+                                    <kbd class="px-1.5 py-0.5 text-[10px] bg-cozy-bg border border-cozy-border rounded font-mono">Ctrl K</kbd>
+                                </div>
+
+                                <!-- + Новая Button -->
+                                <div class="flex items-center gap-2.5">
+                                    <button onclick="focusQuickTaskInput()" class="px-3.5 py-1.5 rounded-xl bg-cozy-rose hover:bg-cozy-roseHover text-white text-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5">
+                                        <i class="fa-solid fa-plus text-[10px]"></i>
+                                        <span>Новая</span>
+                                    </button>
+                                    <span class="w-7 h-7 rounded-lg bg-white border border-cozy-border flex items-center justify-center text-cozy-taupe text-xs relative">
+                                        <i class="fa-regular fa-bell"></i>
+                                        <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-cozy-rose text-white text-[9px] flex items-center justify-center font-bold">2</span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Dynamic Tab Content Container -->
+                            <div id="launcher-content-area" class="p-5 sm:p-8 flex-1">
+                                
+                                <!-- View: Inbox / Tasks (Default matching screenshot) -->
+                                <div id="view-tasks">
+                                    <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+                                        <div>
+                                            <div id="view-subtitle" class="text-[10px] font-bold uppercase tracking-wider text-cozy-taupe mb-1">БЕЗ ПРОЕКТА И СРОКА</div>
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-9 h-9 rounded-xl bg-cozy-roseLight border border-cozy-rose/20 text-cozy-rose flex items-center justify-center">
+                                                    <i id="view-icon" class="fa-solid fa-inbox"></i>
+                                                </div>
+                                                <h2 id="view-title" class="text-2xl font-extrabold text-cozy-espresso">Входящие</h2>
+                                            </div>
+                                            <p id="view-desc" class="text-xs sm:text-sm text-cozy-taupe mt-1.5">Место для мыслей и дел, которым ещё предстоит найти свой контекст.</p>
+                                        </div>
+                                        <button onclick="focusQuickTaskInput()" class="px-4 py-2 rounded-xl bg-cozy-rose hover:bg-cozy-roseHover text-white text-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5">
+                                            <i class="fa-solid fa-plus"></i>
+                                            <span>Новая задача</span>
+                                        </button>
+                                    </div>
+
+                                    <!-- Interactive Task Card Container (Matching Screenshot's Rounded Box) -->
+                                    <div class="bg-white/95 border border-cozy-border rounded-2xl p-4 sm:p-5 shadow-cozy space-y-4">
+                                        
+                                        <!-- Add Task Input Row -->
+                                        <form onsubmit="addLauncherTask(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 p-2 rounded-xl bg-cozy-soft border border-cozy-border">
+                                            <div class="flex items-center gap-2.5 flex-1 px-2">
+                                                <span class="w-6 h-6 rounded-lg bg-cozy-roseLight text-cozy-rose flex items-center justify-center text-xs shrink-0">
+                                                    <i class="fa-solid fa-plus"></i>
+                                                </span>
+                                                <input id="quick-task-input" type="text" placeholder="Записать во входящие... (например: Покормить кота)" class="w-full bg-transparent text-xs sm:text-sm text-cozy-espresso placeholder-cozy-taupe/70 focus:outline-none">
+                                            </div>
+                                            <div class="flex items-center justify-end gap-2">
+                                                <select id="quick-task-tag" class="bg-white border border-cozy-border rounded-lg px-2.5 py-1.5 text-xs text-cozy-taupe focus:outline-none">
+                                                    <option value="Здоровье">🌿 Здоровье</option>
+                                                    <option value="Учёба">📚 Учёба</option>
+                                                    <option value="Уютный дом">🏡 Уютный дом</option>
+                                                </select>
+                                                <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-cozy-rose hover:bg-cozy-roseHover text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shrink-0">
+                                                    <i class="fa-solid fa-plus text-[10px]"></i>
+                                                    <span>Добавить</span>
+                                                </button>
+                                            </div>
+                                        </form>
+
+                                        <!-- Interactive Task List -->
+                                        <div id="launcher-task-list" class="space-y-2.5">
+                                            <!-- Rendered via JS -->
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- View: Notes -->
+                                <div id="view-notes" class="hidden space-y-4">
+                                    <div class="flex items-center justify-between mb-4">
+                                        <div>
+                                            <div class="text-[10px] font-bold uppercase tracking-wider text-cozy-taupe mb-1">БЫСТРЫЕ ЗАМЕТКИ</div>
+                                            <h2 class="text-2xl font-extrabold text-cozy-espresso">Заметки и идеи</h2>
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div class="bg-white border border-cozy-border rounded-2xl p-4 shadow-sm">
+                                            <div class="flex items-center justify-between mb-2">
+                                                <span class="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 text-[11px] font-semibold">Учёба</span>
+                                                <span class="text-[11px] text-cozy-taupe">Сегодня, 14:20</span>
+                                            </div>
+                                            <h4 class="font-bold text-sm text-cozy-espresso mb-1">Конспект по алгоритмам</h4>
+                                            <p class="text-xs text-cozy-taupe leading-relaxed">Повторить бинарный поиск и графы перед пятничным семинаром. Попросить котика напомнить в 18:00.</p>
+                                        </div>
+                                        <div class="bg-white border border-cozy-border rounded-2xl p-4 shadow-sm">
+                                            <div class="flex items-center justify-between mb-2">
+                                                <span class="px-2 py-0.5 rounded-md bg-cozy-sageLight text-cozy-sage text-[11px] font-semibold">Уютный дом</span>
+                                                <span class="text-[11px] text-cozy-taupe">Вчера</span>
+                                            </div>
+                                            <h4 class="font-bold text-sm text-cozy-espresso mb-1">Список покупок к чаю</h4>
+                                            <p class="text-xs text-cozy-taupe leading-relaxed">Зелёный чай с жасмином, овсяное печенье, мёд и вкусняшки для пиксельного кота.</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-20 bg-white/70 border-t border-b border-cozy-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-14">
+                <span class="px-3 py-1 rounded-full bg-cozy-roseLight text-cozy-rose text-xs font-bold uppercase tracking-wider">Всё для спокойной продуктивности</span>
+                <h2 class="text-2xl sm:text-4xl font-extrabold text-cozy-espresso mt-3 mb-3">Полезная утилита без визуального шума</h2>
+                <p class="text-sm sm:text-base text-cozy-taupe">Мы объединили эстетику бумажного ежедневника и возможности современного искусственного интеллекта.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Card 1 -->
+                <div class="bg-cozy-soft border border-cozy-border rounded-2xl p-6 shadow-cozy hover:-translate-y-1 transition-transform">
+                    <div class="w-12 h-12 rounded-xl bg-cozy-roseLight text-cozy-rose flex items-center justify-center text-xl mb-5">
+                        <i class="fa-solid fa-list-check"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-cozy-espresso mb-2">Умные задачи и проекты</h3>
+                    <p class="text-xs sm:text-sm text-cozy-taupe leading-relaxed">
+                        Входящие, Сегодня, Предстоящие, теги по проектам и приоритеты. Наводите порядок в делах без стресса и перегруженных таблиц.
+                    </p>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="bg-cozy-soft border border-cozy-border rounded-2xl p-6 shadow-cozy hover:-translate-y-1 transition-transform">
+                    <div class="w-12 h-12 rounded-xl bg-cozy-sageLight text-cozy-sage flex items-center justify-center text-xl mb-5">
+                        <i class="fa-regular fa-note-sticky"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-cozy-espresso mb-2">Быстрые заметки и идеи</h3>
+                    <p class="text-xs sm:text-sm text-cozy-taupe leading-relaxed">
+                        Мгновенная фиксация мыслей, списков и конспектов по учёбе или дому в один клик по горячей клавише <kbd class="px-1.5 py-0.5 bg-white border border-cozy-border rounded text-[11px]">Ctrl+K</kbd>.
+                    </p>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="bg-cozy-soft border border-cozy-border rounded-2xl p-6 shadow-cozy hover:-translate-y-1 transition-transform">
+                    <div class="w-12 h-12 rounded-xl bg-cozy-amberLight text-cozy-ginger flex items-center justify-center text-xl mb-5">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-cozy-espresso mb-2">AI-Ассистент в виде котика</h3>
+                    <p class="text-xs sm:text-sm text-cozy-taupe leading-relaxed">
+                        Встроенный ИИ во вкладке «Ассистент» и поверх окон: поможет разбить сложную задачу на шаги, напомнит о дедлайнах и поддержит беседу.
+                    </p>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="bg-cozy-soft border border-cozy-border rounded-2xl p-6 shadow-cozy hover:-translate-y-1 transition-transform">
+                    <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl mb-5">
+                        <i class="fa-solid fa-cat"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-cozy-espresso mb-2">Питомец на рабочем столе</h3>
+                    <p class="text-xs sm:text-sm text-cozy-taupe leading-relaxed">
+                        Сидит на краю окна или панели задач, мурлычет за выполненные дела, напоминает попить воды и переодевается в лаунчере.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pet Wardrobe Section (Pixel-Art Skins & Accessories) -->
+    <section id="wardrobe" class="py-20 sm:py-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                
+                <!-- Left Explanation -->
+                <div class="lg:col-span-5">
+                    <span class="px-3 py-1 rounded-full bg-cozy-amberLight border border-amber-200 text-cozy-ginger text-xs font-bold uppercase tracking-wider">Гардероб питомца</span>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold text-cozy-espresso mt-3 mb-4">Настройте пиксельного друга под себя</h2>
+                    <p class="text-sm sm:text-base text-cozy-taupe leading-relaxed mb-6">
+                        В лаунчере <strong class="text-cozy-espresso">PetHelper</strong> вы можете менять окрас котика и комбинировать пиксельные аксессуары. Все персонажи отрисованы в уютном ретро-стиле с живой покадровой анимацией.
+                    </p>
+
+                    <ul class="space-y-3 text-sm text-cozy-espresso">
+                        <li class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded-full bg-cozy-sageLight text-cozy-sage flex items-center justify-center text-xs"><i class="fa-solid fa-check"></i></span>
+                            <span><strong>5 уникальных окрасов</strong> — от классического рыжего до трёхцветного Калико</span>
+                        </li>
+                        <li class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded-full bg-cozy-roseLight text-cozy-rose flex items-center justify-center text-xs"><i class="fa-solid fa-check"></i></span>
+                            <span><strong>Комбинируемые аксессуары</strong> — шарфик пыльной розы, очки, корона и наушники</span>
+                        </li>
+                        <li class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded-full bg-cozy-amberLight text-cozy-ginger flex items-center justify-center text-xs"><i class="fa-solid fa-check"></i></span>
+                            <span><strong>Мгновенная синхронизация</strong> — попробуйте сменить скин, и котик на лаунчере выше тоже переоденется!</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Right Interactive Wardrobe Card -->
+                <div class="lg:col-span-7">
+                    <div class="bg-white border border-cozy-border rounded-3xl p-6 sm:p-8 shadow-cozy-lg">
+                        
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                            <div>
+                                <h3 id="wardrobe-skin-title" class="text-xl font-extrabold text-cozy-espresso">Рыжий классик</h3>
+                                <p class="text-xs text-cozy-taupe">Кликните на питомца, чтобы погладить его</p>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-cozy-bg border border-cozy-border text-cozy-taupe text-xs font-mono">
+                                Pixel Sprite 24×32
+                            </span>
+                        </div>
+
+                        <!-- Pixel Canvas Stage -->
+                        <div class="planner-grid border border-cozy-border rounded-2xl h-64 flex flex-col items-center justify-center relative mb-6 overflow-hidden">
+                            <!-- Soft warm shadow under cat -->
+                            <div class="w-24 h-3 bg-cozy-espresso/10 rounded-full translate-y-24"></div>
+                            <canvas id="wardrobe-cat-canvas" width="168" height="224" onclick="petTheCat()" class="pixelated cursor-pointer hover:scale-105 transition-transform relative z-10 -mt-3"></canvas>
+                            <div id="wardrobe-status-pill" class="absolute bottom-3 px-3.5 py-1 rounded-full bg-white/95 border border-cozy-border text-cozy-espresso text-xs font-medium shadow-sm">
+                                Окрас: Рыжий классик • Без аксессуаров
+                            </div>
+                        </div>
+
+                        <!-- Skin Selector -->
+                        <div class="mb-5">
+                            <div class="text-xs font-bold uppercase tracking-wider text-cozy-taupe mb-2.5">1. Окрас шерсти:</div>
+                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                                <button onclick="selectSkin('ginger')" id="skin-btn-ginger" class="skin-btn p-2.5 rounded-xl bg-cozy-roseLight border-2 border-cozy-rose flex flex-col items-center gap-1.5 transition-all">
+                                    <span class="w-6 h-6 rounded-lg bg-[#D97438] border-2 border-[#8C3808]"></span>
+                                    <span class="text-xs font-semibold text-cozy-espresso">Рыжий</span>
+                                </button>
+                                <button onclick="selectSkin('charcoal')" id="skin-btn-charcoal" class="skin-btn p-2.5 rounded-xl bg-cozy-soft hover:bg-cozy-bg border border-cozy-border flex flex-col items-center gap-1.5 transition-all">
+                                    <span class="w-6 h-6 rounded-lg bg-[#2E2D36] border-2 border-[#141318]"></span>
+                                    <span class="text-xs font-semibold text-cozy-espresso">Уголёк</span>
+                                </button>
+                                <button onclick="selectSkin('snow')" id="skin-btn-snow" class="skin-btn p-2.5 rounded-xl bg-cozy-soft hover:bg-cozy-bg border border-cozy-border flex flex-col items-center gap-1.5 transition-all">
+                                    <span class="w-6 h-6 rounded-lg bg-[#FAF8F5] border-2 border-[#A89F96]"></span>
+                                    <span class="text-xs font-semibold text-cozy-espresso">Зефир</span>
+                                </button>
+                                <button onclick="selectSkin('calico')" id="skin-btn-calico" class="skin-btn p-2.5 rounded-xl bg-cozy-soft hover:bg-cozy-bg border border-cozy-border flex flex-col items-center gap-1.5 transition-all">
+                                    <span class="w-6 h-6 rounded-lg bg-gradient-to-tr from-[#FAF8F5] via-[#D97438] to-[#2E2D36] border-2 border-[#75685E]"></span>
+                                    <span class="text-xs font-semibold text-cozy-espresso">Калико</span>
+                                </button>
+                                <button onclick="selectSkin('lavender')" id="skin-btn-lavender" class="skin-btn col-span-2 sm:col-span-1 p-2.5 rounded-xl bg-cozy-soft hover:bg-cozy-bg border border-cozy-border flex flex-col items-center gap-1.5 transition-all">
+                                    <span class="w-6 h-6 rounded-lg bg-[#9B8AC4] border-2 border-[#544678]"></span>
+                                    <span class="text-xs font-semibold text-cozy-espresso">Лаванда</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Accessories Selector -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="text-xs font-bold uppercase tracking-wider text-cozy-taupe">2. Аксессуары (можно совмещать):</span>
+                                <button onclick="clearAccessories()" class="text-xs text-cozy-rose hover:underline font-medium">Снять всё</button>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="toggleAccessory('scarf')" id="acc-btn-scarf" class="acc-btn px-3.5 py-2 rounded-xl bg-cozy-soft hover:bg-cozy-bg border border-cozy-border text-xs font-medium text-cozy-espresso transition-all flex items-center gap-1.5">
+                                    <span>🧣</span> Шарфик пыльной розы
+                                </button>
+                                <button onclick="toggleAccessory('glasses')" id="acc-btn-glasses" class="acc-btn px-3.5 py-2 rounded-xl bg-cozy-soft hover:bg-cozy-bg border border-cozy-border text-xs font-medium text-cozy-espresso transition-all flex items-center gap-1.5">
+                                    <span>👓</span> Очки для учёбы
+                                </button>
+                                <button onclick="toggleAccessory('bow')" id="acc-btn-bow" class="acc-btn px-3.5 py-2 rounded-xl bg-cozy-soft hover:bg-cozy-bg border border-cozy-border text-xs font-medium text-cozy-espresso transition-all flex items-center gap-1.5">
+                                    <span>🎀</span> Бантик
+                                </button>
+                                <button onclick="toggleAccessory('headphones')" id="acc-btn-headphones" class="acc-btn px-3.5 py-2 rounded-xl bg-cozy-soft hover:bg-cozy-bg border border-cozy-border text-xs font-medium text-cozy-espresso transition-all flex items-center gap-1.5">
+                                    <span>🎧</span> Наушники
+                                </button>
+                                <button onclick="toggleAccessory('crown')" id="acc-btn-crown" class="acc-btn px-3.5 py-2 rounded-xl bg-cozy-soft hover:bg-cozy-bg border border-cozy-border text-xs font-medium text-cozy-espresso transition-all flex items-center gap-1.5">
+                                    <span>👑</span> Маленькая корона
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- AI Assistant Demo Section -->
+    <section id="assistant" class="py-20 bg-white/70 border-t border-b border-cozy-border">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-10">
+                <span class="px-3 py-1 rounded-full bg-cozy-roseLight text-cozy-rose text-xs font-bold uppercase tracking-wider">Вкладка «Ассистент»</span>
+                <h2 class="text-2xl sm:text-4xl font-extrabold text-cozy-espresso mt-3 mb-3">Поболтайте с AI-котиком прямо сейчас</h2>
+                <p class="text-sm sm:text-base text-cozy-taupe">Он умеет создавать задачи в вашем планировщике, ставить таймеры отдыха и помогать с учёбой.</p>
+            </div>
+
+            <!-- Cozy Chat Container -->
+            <div class="bg-white border border-cozy-border rounded-3xl shadow-cozy-lg overflow-hidden">
+                <!-- Chat Header -->
+                <div class="bg-cozy-soft border-b border-cozy-border px-5 py-3.5 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-cozy-amberLight border border-amber-200 flex items-center justify-center">
+                            <canvas id="chat-avatar-canvas" width="24" height="32" class="w-6 h-8 pixelated"></canvas>
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold text-cozy-espresso">Котик-ассистент PetHelper</div>
+                            <div class="text-[11px] text-cozy-sage font-medium flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-cozy-sage"></span> Готов помочь с делами
+                            </div>
+                        </div>
+                    </div>
+                    <span class="text-xs text-cozy-taupe bg-white px-2.5 py-1 rounded-lg border border-cozy-border">AI Core</span>
+                </div>
+
+                <!-- Messages Feed -->
+                <div id="ai-chat-feed" class="planner-grid p-5 h-72 overflow-y-auto space-y-3.5 flex flex-col">
+                    <div class="flex items-start gap-2.5 max-w-[85%]">
+                        <div class="w-7 h-7 rounded-lg bg-cozy-roseLight text-cozy-rose flex items-center justify-center text-xs shrink-0 mt-0.5">
+                            <i class="fa-solid fa-cat"></i>
+                        </div>
+                        <div class="bg-white border border-cozy-border rounded-2xl rounded-tl-sm p-3.5 text-xs sm:text-sm text-cozy-espresso shadow-sm leading-relaxed">
+                            Мур-р! Привет! Я твой настольный помощник <strong>PetHelper</strong>. Могу добавить задачу в «Входящие», напомнить выпить воды или разбить сложную тему по учёбе на простые шаги 🐾
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Prompt Chips -->
+                <div class="bg-cozy-soft/60 px-5 pt-3 pb-2 border-t border-cozy-border flex flex-wrap gap-2">
+                    <button onclick="sendAiPrompt('Создай задачу: купить продукты к ужину')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-cozy-roseLight text-cozy-espresso hover:text-cozy-rose border border-cozy-border text-xs font-medium transition-colors">
+                        🛒 Создай задачу: купить продукты
+                    </button>
+                    <button onclick="sendAiPrompt('Напомни выпить воды через 30 минут')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-cozy-sageLight text-cozy-espresso hover:text-cozy-sage border border-cozy-border text-xs font-medium transition-colors">
+                        💧 Напомни выпить воды
+                    </button>
+                    <button onclick="sendAiPrompt('Разбей подготовку к зачёту на шаги')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-cozy-amberLight text-cozy-espresso hover:text-cozy-ginger border border-cozy-border text-xs font-medium transition-colors">
+                        📚 Подготовка к зачёту
+                    </button>
+                </div>
+
+                <!-- Chat Input Form -->
+                <form onsubmit="handleChatSubmit(event)" class="bg-cozy-soft p-4 flex items-center gap-2.5">
+                    <input id="ai-chat-input" type="text" placeholder="Напишите сообщение котику..." class="flex-1 bg-white border border-cozy-border rounded-xl px-4 py-2.5 text-xs sm:text-sm text-cozy-espresso placeholder-cozy-taupe/70 focus:outline-none focus:border-cozy-rose">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-cozy-rose hover:bg-cozy-roseHover text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center gap-2">
+                        <span>Отправить</span>
+                        <i class="fa-solid fa-paper-plane text-xs"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Download & Contacts Section -->
+    <section id="download" class="py-20 sm:py-24">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-white border border-cozy-border rounded-3xl p-8 sm:p-12 shadow-cozy-lg text-center relative overflow-hidden">
+                
+                <div class="w-14 h-14 rounded-2xl bg-cozy-roseLight border border-cozy-rose/20 text-cozy-rose flex items-center justify-center text-2xl mx-auto mb-5">
+                    <i class="fa-solid fa-paw"></i>
+                </div>
+
+                <h2 class="text-2xl sm:text-4xl font-extrabold text-cozy-espresso mb-3">Поселите PetHelper на своём рабочем столе</h2>
+                <p class="text-sm sm:text-base text-cozy-taupe max-w-xl mx-auto mb-8">
+                    Присоединяйтесь к раннему тестированию! Скачайте лаунчер для вашего компьютера или напишите нам, если хотите предложить идею для новых скинов и функций.
+                </p>
+
+                <!-- Download Buttons -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-10">
+                    <button onclick="triggerDownload('Windows 10/11 (x64)')" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-cozy-rose hover:bg-cozy-roseHover text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-3">
+                        <i class="fa-brands fa-windows text-xl"></i>
+                        <div class="text-left">
+                            <div class="text-[10px] uppercase tracking-wider opacity-85">Скачать лаунчер</div>
+                            <div class="text-sm font-bold">Windows 10 / 11</div>
+                        </div>
+                    </button>
+
+                    <button onclick="triggerDownload('macOS (Apple Silicon & Intel)')" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-cozy-soft hover:bg-cozy-bg text-cozy-espresso border border-cozy-border font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-3">
+                        <i class="fa-brands fa-apple text-xl"></i>
+                        <div class="text-left">
+                            <div class="text-[10px] uppercase tracking-wider text-cozy-taupe">Скачать лаунчер</div>
+                            <div class="text-sm font-bold">macOS Universal</div>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- Contacts Box (with mezolit0710@gmail.com) -->
+                <div id="contacts" class="pt-8 border-t border-cozy-border max-w-xl mx-auto">
+                    <div class="text-xs font-bold uppercase tracking-wider text-cozy-taupe mb-2">Контакты и обратная связь</div>
+                    <p class="text-xs sm:text-sm text-cozy-taupe mb-4">
+                        Нашли баг, хотите попасть в закрытую бету или предложить коллаборацию? Пишите нам напрямую на почту:
+                    </p>
+                    <div class="inline-flex flex-wrap items-center justify-center gap-2.5 p-2.5 rounded-2xl bg-cozy-bg border border-cozy-border">
+                        <a href="mailto:mezolit0710@gmail.com" class="px-3 py-1.5 text-sm font-bold text-cozy-rose hover:underline flex items-center gap-2">
+                            <i class="fa-solid fa-envelope"></i>
+                            <span>mezolit0710@gmail.com</span>
+                        </a>
+                        <button onclick="copyContactEmail()" class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-cozy-roseLight text-cozy-espresso hover:text-cozy-rose border border-cozy-border text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Скопировать почту</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-8 bg-cozy-soft border-t border-cozy-border text-xs text-cozy-taupe">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-lg bg-cozy-roseLight text-cozy-rose flex items-center justify-center font-bold">P</span>
+                <span class="font-bold text-cozy-espresso">PetHelper</span>
+                <span>— уютный планировщик и питомец на рабочий стол</span>
+            </div>
+            <div class="flex items-center gap-5">
+                <a href="mailto:mezolit0710@gmail.com" class="hover:text-cozy-rose transition-colors font-medium">mezolit0710@gmail.com</a>
+                <span>© 2026 PetHelper Team</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Interactive Application Logic -->
+    <script>
+        // =========================================================================
+        // 1. MOBILE MENU & TOAST NOTIFICATIONS
+        // =========================================================================
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        mobileMenuBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        document.querySelectorAll('.mobile-link').forEach(link => {
+            link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'pointer-events-auto bg-white border border-cozy-border text-cozy-espresso px-4 py-3 rounded-2xl shadow-cozy-lg flex items-center gap-2.5 text-xs sm:text-sm font-medium transform translate-y-4 opacity-0 transition-all duration-300';
+            toast.innerHTML = `
+                <span class="w-6 h-6 rounded-full bg-cozy-roseLight text-cozy-rose flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-paw text-xs"></i>
+                </span>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-4', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-4', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function triggerDownload(osName) {
+            showToast(`Скачивание PetHelper для ${osName} началось! 🐾`);
+        }
+
+        function copyContactEmail() {
+            const email = 'mezolit0710@gmail.com';
+            const temp = document.createElement('input');
+            temp.value = email;
+            document.body.appendChild(temp);
+            temp.select();
+            temp.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast(`Почта ${email} скопирована в буфер обмена!`);
+            } catch (e) {
+                showToast(`Наша почта: ${email}`);
+            }
+            document.body.removeChild(temp);
+        }
+
+        // =========================================================================
+        // 2. INTERACTIVE LAUNCHER PREVIEW LOGIC
+        // =========================================================================
+        let launcherTasks = [
+            { id: 1, title: 'Записаться к стоматологу', tag: 'Здоровье', priority: 'Выс.', done: false },
+            { id: 2, title: 'Покормить пиксельного котика и настроить напоминания', tag: 'Уютный дом', priority: 'Сред.', done: false }
+        ];
+
+        function renderLauncherTasks() {
+            const listEl = document.getElementById('launcher-task-list');
+            const badgeEl = document.getElementById('inbox-count-badge');
+            const activeCount = launcherTasks.filter(t => !t.done).length;
+            if (badgeEl) badgeEl.innerText = activeCount;
+
+            listEl.innerHTML = '';
+            launcherTasks.forEach(task => {
+                const tagStyle = task.tag === 'Здоровье'
+                    ? 'bg-cozy-sageLight text-cozy-sage'
+                    : task.tag === 'Учёба'
+                        ? 'bg-purple-50 text-purple-700'
+                        : 'bg-cozy-roseLight text-cozy-rose';
+
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between gap-3 p-3 rounded-xl border transition-all ${task.done ? 'bg-cozy-bg/60 border-cozy-border/60 opacity-65' : 'bg-white border-cozy-border hover:border-cozy-rose/40'}`;
+                row.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button onclick="toggleLauncherTask(${task.id})" class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${task.done ? 'bg-cozy-sage border-cozy-sage text-white' : 'border-cozy-border hover:border-cozy-rose bg-cozy-soft'}">
+                            ${task.done ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
+                        </button>
+                        <div class="min-w-0">
+                            <div class="text-xs sm:text-sm font-medium truncate ${task.done ? 'line-through text-cozy-taupe' : 'text-cozy-espresso'}">${task.title}</div>
+                            <div class="mt-1 flex items-center gap-2">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold ${tagStyle}">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-current"></span> ${task.tag}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[11px] font-semibold text-cozy-rose shrink-0">
+                        <i class="fa-regular fa-flag"></i>
+                        <span>${task.priority}</span>
+                    </div>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        function toggleLauncherTask(id) {
+            const task = launcherTasks.find(t => t.id === id);
+            if (!task) return;
+            task.done = !task.done;
+            renderLauncherTasks();
+            if (task.done) {
+                setPetSpeech('Мур-р! Отличная работа, задача выполнена! ✨');
+                showToast('Задача выполнена! Котик доволен 🐾');
+            }
+        }
+
+        function addLauncherTask(e) {
+            e.preventDefault();
+            const input = document.getElementById('quick-task-input');
+            const tagSelect = document.getElementById('quick-task-tag');
+            const text = input.value.trim();
+            if (!text) return;
+
+            launcherTasks.unshift({
+                id: Date.now(),
+                title: text,
+                tag: tagSelect.value,
+                priority: 'Выс.',
+                done: false
+            });
+            input.value = '';
+            renderLauncherTasks();
+            setPetSpeech(`Записал «${text}» во входящие! 📝`);
+            showToast('Новая задача добавлена в PetHelper!');
+        }
+
+        function focusQuickTaskInput() {
+            switchLauncherTab('inbox');
+            const input = document.getElementById('quick-task-input');
+            if (input) input.focus();
+        }
+
+        function switchLauncherTab(tabKey) {
+            const viewTasks = document.getElementById('view-tasks');
+            const viewNotes = document.getElementById('view-notes');
+
+            // Reset tab styles
+            document.querySelectorAll('.launcher-tab').forEach(btn => {
+                btn.classList.remove('bg-cozy-roseLight', 'text-cozy-rose', 'font-semibold', 'border', 'border-cozy-rose/20');
+                if (btn.id !== 'tab-today') {
+                    btn.classList.add('text-cozy-taupe');
+                }
+            });
+
+            const activeBtn = document.getElementById(`tab-${tabKey}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-cozy-taupe');
+                activeBtn.classList.add('bg-cozy-roseLight', 'text-cozy-rose', 'font-semibold', 'border', 'border-cozy-rose/20');
+            }
+
+            if (tabKey === 'notes') {
+                viewTasks.classList.add('hidden');
+                viewNotes.classList.remove('hidden');
+                return;
+            }
+
+            if (tabKey === 'assistant') {
+                document.getElementById('assistant').scrollIntoView({ behavior: 'smooth' });
+                return;
+            }
+
+            viewNotes.classList.add('hidden');
+            viewTasks.classList.remove('hidden');
+
+            const meta = {
+                overview: { sub: 'СВОДКА ДНЯ', title: 'Обзор', desc: 'Все важные дела, заметки и настроение вашего питомца на одном экране.', icon: 'fa-house' },
+                inbox: { sub: 'БЕЗ ПРОЕКТА И СРОКА', title: 'Входящие', desc: 'Место для мыслей и дел, которым ещё предстоит найти свой контекст.', icon: 'fa-inbox' },
+                today: { sub: 'ФОКУС НА СЕГОДНЯ', title: 'Сегодня', desc: 'Задачи, которые вы запланировали выполнить до конца дня.', icon: 'fa-sun' },
+                upcoming: { sub: 'КАЛЕНДАРЬ И СРОКИ', title: 'Предстоящие', desc: 'Напоминания и дедлайны на ближайшую неделю.', icon: 'fa-hourglass-half' }
+            };
+
+            const info = meta[tabKey] || meta.inbox;
+            document.getElementById('view-subtitle').innerText = info.sub;
+            document.getElementById('view-title').innerText = info.title;
+            document.getElementById('view-desc').innerText = info.desc;
+            document.getElementById('view-icon').className = `fa-solid ${info.icon}`;
+        }
+
+        // =========================================================================
+        // 3. PIXEL-ART CAT SPRITE ENGINE (24x32 Matrix matching user's sprite)
+        // =========================================================================
+        const CAT_BASE_GRID = [
+            "........................", // 0
+            ".......OO......OO.......", // 1
+            ".......OBO....OBO.......", // 2
+            "......OBLO....OLBO......", // 3
+            "......OBLOOOOOOLBO......", // 4
+            ".....OBBBBBBBBBBBBO.....", // 5
+            ".....OBBBBBBBBBBBBO.....", // 6
+            ".....OBBEEBBBBEEBBO.....", // 7
+            "....OOBBLLBNNBBLLBOO....", // 8
+            ".....OBBLLBBBBLLBBO.....", // 9
+            "......OOBBBBBBBBOO......", // 10
+            ".......OSSSSSSSSO.......", // 11
+            ".......OBBBBBBBBO.......", // 12
+            ".......OBBSBBBSBO.......", // 13
+            "......OBBBBBBBBBBO......", // 14
+            "......OBBSBBBBBSBO......", // 15
+            "......OBBBBBBBBBBO......", // 16
+            ".....OBBBBBBBBBBBBO.....", // 17
+            ".....OBBSBBBBBBBSBO.....", // 18
+            ".....OBBBBBBBBBBBBO..OO.", // 19
+            ".....OBBBBBBBBBBBBO.OBBO", // 20
+            ".....OBBBBBBBBBBBBO.OBBO", // 21
+            ".....OBBSBBBBBBBSBOOBBO.", // 22
+            ".....OBBBBBBBBBBBBOBBO..", // 23
+            ".....OBBBBBBBBBBBBOOO...", // 24
+            ".....OBBBBBBBBBBBBO.....", // 25
+            ".....OBBBOBBBBOBBBO.....", // 26
+            ".....OBBBOBBBBOBBBO.....", // 27
+            "......OOOBBBBBBOOO......", // 28
+            ".......OLLO..OLLO.......", // 29
+            ".......OOOO..OOOO.......", // 30
+            "........................"  // 31
+        ];
+
+        const TAIL_SWAY_PATCH = {
+            18: "....................OO..",
+            19: "...................OBBO.",
+            20: "...................OBBO.",
+            21: "..................OBBO..",
+            22: ".....OBBSBBBBBBBSBOBO...",
+            23: ".....OBBBBBBBBBBBBOO....",
+            24: ".....OBBBBBBBBBBBBO....."
+        };
+
+        const CALICO_SPOTS = {
+            2:  ".......ORO....OBO.......",
+            3:  "......ORRO....OBBO......",
+            4:  "......ORROOOOOOBBO......",
+            5:  ".....ORRRBBBBBBBPPPO....",
+            6:  ".....ORRBBBBBBBBPPPO....",
+            13: ".......OBBBBBPPPBO......",
+            14: "......OBBBBBPPPPBO......",
+            15: "......OBBBBBPPPBO.......",
+            19: ".....ORRRBBBBBBBBBO..OO.",
+            20: ".....ORRRRBBBBBBBBO.OPPO",
+            21: ".....ORRRBBBBBBBBBO.OPPO",
+            22: ".....OBBBBBBBPPPBOOPPO.."
+        };
+
+        const SKINS = {
+            ginger: {
+                name: "Рыжий классик",
+                palette: {
+                    O: "#8C3808",
+                    B: "#D97438",
+                    L: "#EBA06E",
+                    S: "#BF5B21",
+                    E: "#141112",
+                    N: "#E56B7A",
+                    P: "#BF5B21",
+                    R: "#EBA06E"
+                }
+            },
+            charcoal: {
+                name: "Ночной уголёк",
+                palette: {
+                    O: "#141318",
+                    B: "#2E2D36",
+                    L: "#494754",
+                    S: "#222129",
+                    E: "#F5C26B",
+                    N: "#E07A94",
+                    P: "#222129",
+                    R: "#494754"
+                }
+            },
+            snow: {
+                name: "Снежный зефир",
+                palette: {
+                    O: "#9E948B",
+                    B: "#FAF8F5",
+                    L: "#FFFFFF",
+                    S: "#EAE3DA",
+                    E: "#4E7988",
+                    N: "#E88496",
+                    P: "#EAE3DA",
+                    R: "#FFFFFF"
+                }
+            },
+            calico: {
+                name: "Трёхцветный (Калико)",
+                palette: {
+                    O: "#6E5F55",
+                    B: "#FAF7F2",
+                    L: "#FFFFFF",
+                    S: "#EAE2D6",
+                    E: "#1F1B18",
+                    N: "#E88496",
+                    P: "#2E2D36",
+                    R: "#D97438"
+                }
+            },
+            lavender: {
+                name: "Лавандовый кот",
+                palette: {
+                    O: "#4E416E",
+                    B: "#9B8AC4",
+                    L: "#BEB0E0",
+                    S: "#8270AD",
+                    E: "#241D36",
+                    N: "#F08CAE",
+                    P: "#8270AD",
+                    R: "#BEB0E0"
+                }
+            }
+        };
+
+        const ACCESSORY_NAMES = {
+            scarf: "Шарфик пыльной розы",
+            glasses: "Очки для учёбы",
+            bow: "Бантик",
+            headphones: "Наушники",
+            crown: "Корона"
+        };
+
+        let currentSkin = 'ginger';
+        let activeAccessories = new Set();
+        let animTick = 0;
+
+        function drawPixel(ctx, x, y, color, scale) {
+            if (!color) return;
+            ctx.fillStyle = color;
+            ctx.fillRect(x * scale, y * scale, scale, scale);
+        }
+
+        function renderPixelCat(canvasId, scale) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const palette = SKINS[currentSkin].palette;
+            const isTailSway = (animTick % 4 === 1 || animTick % 4 === 2);
+            const isBlinking = (animTick % 9 === 8);
+
+            for (let y = 0; y < 32; y++) {
+                let rowStr = CAT_BASE_GRID[y];
+                if (currentSkin === 'calico' && CALICO_SPOTS[y]) {
+                    rowStr = CALICO_SPOTS[y];
+                }
+                if (isTailSway && TAIL_SWAY_PATCH[y]) {
+                    rowStr = rowStr.substring(0, 18) + TAIL_SWAY_PATCH[y].substring(18);
+                }
+                for (let x = 0; x < 24; x++) {
+                    const ch = rowStr[x];
+                    if (ch === '.') continue;
+                    if (ch === 'E' && isBlinking) {
+                        drawPixel(ctx, x, y, palette.O, scale);
+                    } else {
+                        drawPixel(ctx, x, y, palette[ch], scale);
+                    }
+                }
+            }
+
+            // Accessory 1: Dusty Rose Scarf (neck rows 11..14)
+            if (activeAccessories.has('scarf')) {
+                const roseMain = "#BA6885";
+                const roseDark = "#8A475F";
+                const roseLight = "#E3A6BC";
+                for (let x = 7; x <= 16; x++) {
+                    drawPixel(ctx, x, 11, (x % 2 === 0) ? roseMain : roseLight, scale);
+                    drawPixel(ctx, x, 12, roseDark, scale);
+                }
+                // Hanging scarf end
+                drawPixel(ctx, 13, 13, roseMain, scale);
+                drawPixel(ctx, 14, 13, roseLight, scale);
+                drawPixel(ctx, 13, 14, roseDark, scale);
+                drawPixel(ctx, 14, 14, roseMain, scale);
+            }
+
+            // Accessory 2: Study Glasses (row 7..8)
+            if (activeAccessories.has('glasses')) {
+                const frame = "#2D2622";
+                const lens = "#E8F4F8";
+                for (let x = 6; x <= 17; x++) drawPixel(ctx, x, 7, frame, scale);
+                for (let x = 7; x <= 10; x++) drawPixel(ctx, x, 8, frame, scale);
+                for (let x = 13; x <= 16; x++) drawPixel(ctx, x, 8, frame, scale);
+                drawPixel(ctx, 8, 7, lens, scale);
+                drawPixel(ctx, 14, 7, lens, scale);
+            }
+
+            // Accessory 3: Cute Bowtie
+            if (activeAccessories.has('bow')) {
+                const cMain = "#D96B8A";
+                const cKnot = "#F7C6D4";
+                drawPixel(ctx, 9, 11, cMain, scale);
+                drawPixel(ctx, 10, 11, cMain, scale);
+                drawPixel(ctx, 13, 11, cMain, scale);
+                drawPixel(ctx, 14, 11, cMain, scale);
+                drawPixel(ctx, 11, 11, cKnot, scale);
+                drawPixel(ctx, 12, 11, cKnot, scale);
+                drawPixel(ctx, 10, 12, cMain, scale);
+                drawPixel(ctx, 13, 12, cMain, scale);
+            }
+
+            // Accessory 4: Cozy Headphones
+            if (activeAccessories.has('headphones')) {
+                const band = "#6B9E78";
+                const cup = "#2D2622";
+                for (let x = 7; x <= 16; x++) drawPixel(ctx, x, 3, band, scale);
+                for (let y = 5; y <= 8; y++) {
+                    drawPixel(ctx, 4, y, cup, scale);
+                    drawPixel(ctx, 5, y, band, scale);
+                    drawPixel(ctx, 18, y, band, scale);
+                    drawPixel(ctx, 19, y, cup, scale);
+                }
+            }
+
+            // Accessory 5: Little Gold Crown
+            if (activeAccessories.has('crown')) {
+                const gold = "#EAB308";
+                const dark = "#A16207";
+                drawPixel(ctx, 9, 2, gold, scale);
+                drawPixel(ctx, 11, 1, gold, scale);
+                drawPixel(ctx, 12, 1, gold, scale);
+                drawPixel(ctx, 14, 2, gold, scale);
+                for (let x = 9; x <= 14; x++) {
+                    drawPixel(ctx, x, 3, gold, scale);
+                    drawPixel(ctx, x, 4, dark, scale);
+                }
+            }
+        }
+
+        function renderAllCats() {
+            renderPixelCat('nav-logo-canvas', 1);
+            renderPixelCat('chat-avatar-canvas', 1);
+            renderPixelCat('launcher-cat-canvas', 4);
+            renderPixelCat('wardrobe-cat-canvas', 7);
+        }
+
+        setInterval(() => {
+            animTick++;
+            renderAllCats();
+        }, 550);
+
+        function setPetSpeech(text) {
+            const bubble = document.getElementById('launcher-pet-bubble');
+            if (bubble) bubble.innerText = text;
+        }
+
+        function petTheCat() {
+            const phrases = [
+                'Мур-мур-мур! Спасибо, что погладил 🐾',
+                'Мяу! Готов помочь разобрать «Входящие» ✨',
+                'Не забудь сделать перерыв и попить воды 💧',
+                'Какой уютный день для новых идей! 🌸'
+            ];
+            const msg = phrases[Math.floor(Math.random() * phrases.length)];
+            setPetSpeech(msg);
+            showToast(msg);
+        }
+
+        function updateWardrobeUI() {
+            const skin = SKINS[currentSkin];
+            document.getElementById('wardrobe-skin-title').innerText = skin.name;
+
+            document.querySelectorAll('.skin-btn').forEach(btn => {
+                btn.classList.remove('bg-cozy-roseLight', 'border-2', 'border-cozy-rose');
+                btn.classList.add('bg-cozy-soft', 'border', 'border-cozy-border');
+            });
+            const activeSkinBtn = document.getElementById(`skin-btn-${currentSkin}`);
+            if (activeSkinBtn) {
+                activeSkinBtn.classList.remove('bg-cozy-soft', 'border', 'border-cozy-border');
+                activeSkinBtn.classList.add('bg-cozy-roseLight', 'border-2', 'border-cozy-rose');
+            }
+
+            document.querySelectorAll('.acc-btn').forEach(btn => {
+                btn.classList.remove('bg-cozy-roseLight', 'border-cozy-rose', 'text-cozy-rose');
+                btn.classList.add('bg-cozy-soft', 'border-cozy-border', 'text-cozy-espresso');
+            });
+            activeAccessories.forEach(acc => {
+                const btn = document.getElementById(`acc-btn-${acc}`);
+                if (btn) {
+                    btn.classList.remove('bg-cozy-soft', 'border-cozy-border', 'text-cozy-espresso');
+                    btn.classList.add('bg-cozy-roseLight', 'border-cozy-rose', 'text-cozy-rose');
+                }
+            });
+
+            const accList = Array.from(activeAccessories).map(k => ACCESSORY_NAMES[k]);
+            const accSummary = accList.length > 0 ? accList.join(' + ') : 'Без аксессуаров';
+            document.getElementById('wardrobe-status-pill').innerText = `Окрас: ${skin.name} • ${accSummary}`;
+
+            renderAllCats();
+        }
+
+        function selectSkin(key) {
+            currentSkin = key;
+            updateWardrobeUI();
+            showToast(`Выбран окрас: ${SKINS[key].name} 🐾`);
+        }
+
+        function toggleAccessory(key) {
+            if (activeAccessories.has(key)) {
+                activeAccessories.delete(key);
+            } else {
+                activeAccessories.add(key);
+            }
+            updateWardrobeUI();
+        }
+
+        function clearAccessories() {
+            activeAccessories.clear();
+            updateWardrobeUI();
+            showToast('Аксессуары сняты');
+        }
+
+        // =========================================================================
+        // 4. AI ASSISTANT DEMO CHAT
+        // =========================================================================
+        function sendAiPrompt(promptText) {
+            const feed = document.getElementById('ai-chat-feed');
+
+            // User bubble
+            const userEl = document.createElement('div');
+            userEl.className = 'flex items-start justify-end gap-2.5';
+            userEl.innerHTML = `
+                <div class="bg-cozy-rose text-white rounded-2xl rounded-tr-sm p-3.5 text-xs sm:text-sm shadow-sm max-w-[80%]">
+                    ${promptText}
+                </div>
+            `;
+            feed.appendChild(userEl);
+            feed.scrollTop = feed.scrollHeight;
+
+            // AI reply
+            setTimeout(() => {
+                let replyText = 'Мур-р! Записал это в заметки и держу на контроле 🐾';
+
+                if (promptText.toLowerCase().includes('купить продукты') || promptText.toLowerCase().includes('создай задачу')) {
+                    const cleanTitle = promptText.replace(/создай задачу:\s*/i, '');
+                    launcherTasks.unshift({
+                        id: Date.now(),
+                        title: cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1),
+                        tag: 'Уютный дом',
+                        priority: 'Сред.',
+                        done: false
+                    });
+                    renderLauncherTasks();
+                    replyText = `Готово! Я добавил задачу «${cleanTitle}» прямо во «Входящие» твоего лаунчера выше 📋✨`;
+                } else if (promptText.toLowerCase().includes('воды')) {
+                    replyText = '💧 Таймер на 30 минут запущен! Через полчаса я высунусь с края экрана и напомню попить воды.';
+                } else if (promptText.toLowerCase().includes('зачёт')) {
+                    replyText = '📚 План подготовки к зачёту: 1) Собрать список билетов (15 мин). 2) Разобрать 3 самые сложные темы. 3) Сделать перерыв на чай с котиком!';
+                }
+
+                const aiEl = document.createElement('div');
+                aiEl.className = 'flex items-start gap-2.5 max-w-[85%]';
+                aiEl.innerHTML = `
+                    <div class="w-7 h-7 rounded-lg bg-cozy-roseLight text-cozy-rose flex items-center justify-center text-xs shrink-0 mt-0.5">
+                        <i class="fa-solid fa-cat"></i>
+                    </div>
+                    <div class="bg-white border border-cozy-border rounded-2xl rounded-tl-sm p-3.5 text-xs sm:text-sm text-cozy-espresso shadow-sm leading-relaxed">
+                        ${replyText}
+                    </div>
+                `;
+                feed.appendChild(aiEl);
+                feed.scrollTop = feed.scrollHeight;
+            }, 500);
+        }
+
+        function handleChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('ai-chat-input');
+            const val = input.value.trim();
+            if (!val) return;
+            sendAiPrompt(val);
+            input.value = '';
+        }
+
+        // Initial Render
+        window.addEventListener('DOMContentLoaded', () => {
+            renderLauncherTasks();
+            renderAllCats();
+        });
+    </script>
+</body>
+</html>
